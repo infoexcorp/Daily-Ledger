@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ledger">
+<meta name="theme-color" content="#EDEEE0">
+<title>Daily Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDEEE0;
+    --paper-2:#F6F6EC;
+    --rule:#C7C9B4;
+    --rule-strong:#A9AB93;
+    --ink:#232B22;
+    --ink-soft:#5B6156;
+    --gain:#2F6F4E;
+    --gain-bg:#E1EEE3;
+    --loss:#A6402C;
+    --loss-bg:#F3DFD8;
+    --gold:#A9822F;
+    --gold-soft:#DDC98A;
+    --shadow:0 1px 0 rgba(35,43,34,0.06);
+  }
+  *{box-sizing:border-box;}
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--paper) 0px, var(--paper) 39px, var(--rule) 40px);
+    background-size: 100% 40px;
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    padding:calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{
+    max-width:920px;
+    margin:0 auto;
+  }
+  .masthead{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    border-bottom:3px double var(--ink);
+    padding-bottom:14px;
+    margin-bottom:24px;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .masthead h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:34px;
+    margin:0;
+    letter-spacing:0.2px;
+  }
+  .masthead .sub{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+    margin-top:2px;
+  }
+  .datebar{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--paper-2);
+    border:1px solid var(--rule-strong);
+    border-radius:4px;
+    padding:8px 10px;
+  }
+  .datebar button{
+    background:none;
+    border:1px solid var(--rule-strong);
+    border-radius:3px;
+    width:30px;
+    height:30px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:16px;
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .datebar button:hover{ background:var(--paper); }
+  .datebar input[type=date]{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    border:none;
+    background:none;
+    color:var(--ink);
+  }
+  .todaybtn{
+    font-family:'Inter', sans-serif;
+    font-size:12px;
+    border:1px solid var(--gold);
+    color:var(--gold);
+    background:none;
+    border-radius:3px;
+    padding:6px 10px;
+    cursor:pointer;
+    letter-spacing:0.3px;
+  }
+  .todaybtn:hover{ background:var(--gold-soft); }
+
+  .panel{
+    background:var(--paper-2);
+    border:1px solid var(--rule-strong);
+    border-radius:6px;
+    box-shadow:var(--shadow);
+    padding:20px;
+    margin-bottom:20px;
+  }
+  .panel h2{
+    font-family:'Fraunces', serif;
+    font-size:16px;
+    font-weight:600;
+    margin:0 0 14px;
+    color:var(--ink);
+  }
+  .entry-form{
+    display:grid;
+    grid-template-columns: 2fr 1.2fr 1fr auto auto;
+    gap:10px;
+    align-items:end;
+  }
+  .field label{
+    display:block;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.8px;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+  }
+  .field input, .field select{
+    width:100%;
+    height:44px;
+    border:1px solid var(--rule-strong);
+    border-radius:4px;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    font-size:16px;
+    padding:0 10px;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+  .field input:focus, .field select:focus{
+    outline:2px solid var(--gold-soft);
+    outline-offset:1px;
+  }
+  .toggle{
+    display:flex;
+    border:1px solid var(--rule-strong);
+    border-radius:4px;
+    overflow:hidden;
+    height:44px;
+  }
+  .toggle button{
+    flex:1;
+    border:none;
+    background:var(--paper);
+    font-family:'Inter', sans-serif;
+    font-size:14px;
+    font-weight:500;
+    cursor:pointer;
+    color:var(--ink-soft);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .toggle button.active[data-type="gain"]{ background:var(--gain); color:#fff; }
+  .toggle button.active[data-type="loss"]{ background:var(--loss); color:#fff; }
+  .addbtn{
+    height:44px;
+    padding:0 20px;
+    background:var(--ink);
+    color:var(--paper-2);
+    border:none;
+    border-radius:4px;
+    font-family:'Inter', sans-serif;
+    font-size:15px;
+    font-weight:500;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .addbtn:hover{ background:#3a4538; }
+
+  table.ledger{
+    width:100%;
+    border-collapse:collapse;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+  }
+  table.ledger thead th{
+    text-align:left;
+    font-family:'Inter', sans-serif;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.8px;
+    color:var(--ink-soft);
+    border-bottom:1.5px solid var(--ink);
+    padding:6px 8px;
+  }
+  table.ledger td{
+    padding:9px 8px;
+    border-bottom:1px solid var(--rule);
+    vertical-align:middle;
+  }
+  table.ledger tbody tr:hover{ background:rgba(169,130,47,0.06); }
+  .amt{ text-align:right; font-weight:600; }
+  .amt.gain{ color:var(--gain); }
+  .amt.loss{ color:var(--loss); }
+  .tag{
+    display:inline-block;
+    font-family:'Inter', sans-serif;
+    font-size:10px;
+    padding:2px 7px;
+    border-radius:999px;
+    font-weight:500;
+  }
+  .tag.gain{ background:var(--gain-bg); color:var(--gain); }
+  .tag.loss{ background:var(--loss-bg); color:var(--loss); }
+  .running{ text-align:right; color:var(--ink-soft); }
+  .del{
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    cursor:pointer;
+    font-size:15px;
+    padding:2px 6px;
+  }
+  .del:hover{ color:var(--loss); }
+  .empty{
+    text-align:center;
+    padding:32px 0;
+    color:var(--ink-soft);
+    font-family:'Inter', sans-serif;
+    font-size:13px;
+  }
+
+  .summary{
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap:14px;
+    align-items:stretch;
+  }
+  .sumcard{
+    background:var(--paper);
+    border:1px solid var(--rule-strong);
+    border-radius:6px;
+    padding:14px 16px;
+  }
+  .sumcard .lbl{
+    font-family:'Inter', sans-serif;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.8px;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .sumcard .val{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:22px;
+    font-weight:600;
+  }
+  .sumcard.gain .val{ color:var(--gain); }
+  .sumcard.loss .val{ color:var(--loss); }
+
+  .stamp-wrap{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+  }
+  .stamp{
+    border:3px solid var(--gain);
+    color:var(--gain);
+    border-radius:10px;
+    padding:10px 22px;
+    transform:rotate(-4deg);
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    text-align:center;
+    opacity:0.92;
+  }
+  .stamp.neg{ border-color:var(--loss); color:var(--loss); }
+  .stamp .stamp-lbl{
+    font-family:'Inter', sans-serif;
+    font-size:10px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    margin-bottom:2px;
+  }
+  .stamp .stamp-val{
+    font-size:26px;
+    letter-spacing:0.5px;
+  }
+
+  .count-note{
+    margin-top:10px;
+    font-family:'Inter', sans-serif;
+    font-size:12px;
+    color:var(--ink-soft);
+    text-align:center;
+  }
+
+  @media (max-width:720px){
+    .entry-form{ grid-template-columns: 1fr 1fr; }
+    .summary{ grid-template-columns: 1fr; }
+  }
+
+  @media (max-width:480px){
+    body{ padding-left:calc(10px + env(safe-area-inset-left)); padding-right:calc(10px + env(safe-area-inset-right)); }
+    .masthead h1{ font-size:26px; }
+    .masthead{ align-items:flex-start; }
+    .datebar{ width:100%; justify-content:space-between; }
+    .datebar button{ width:36px; height:36px; }
+    .panel{ padding:14px; }
+    .entry-form{ grid-template-columns: 1fr; gap:12px; }
+    .addbtn{ width:100%; }
+    .ledger-scroll{ overflow-x:auto; -webkit-overflow-scrolling:touch; margin:0 -14px; padding:0 14px; }
+    table.ledger{ min-width:640px; }
+    .del{ font-size:18px; padding:6px 10px; }
+    .stamp-wrap{ padding:8px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <h1>Daily Ledger</h1>
+      <div class="sub">Gains &amp; losses, tallied</div>
+    </div>
+    <div class="datebar">
+      <button id="prevDay" aria-label="Previous day">‹</button>
+      <input type="date" id="dateInput">
+      <button id="nextDay" aria-label="Next day">›</button>
+      <button class="todaybtn" id="todayBtn">Today</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Add an entry</h2>
+    <div class="entry-form">
+      <div class="field">
+        <label for="descInput">Description</label>
+        <input type="text" id="descInput" placeholder="e.g. Freelance payment, Groceries" maxlength="60">
+      </div>
+      <div class="field">
+        <label for="catInput">Category</label>
+        <select id="catInput">
+          <option value="General">General</option>
+          <option value="Food">Food</option>
+          <option value="Transport">Transport</option>
+          <option value="Salary">Salary</option>
+          <option value="Business">Business</option>
+          <option value="Bills">Bills</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Investment">Investment</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="amtInput">Amount (₹)</label>
+        <input type="number" id="amtInput" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div class="field">
+        <label>Type</label>
+        <div class="toggle">
+          <button type="button" data-type="gain" class="active">Gain</button>
+          <button type="button" data-type="loss">Loss</button>
+        </div>
+      </div>
+      <button class="addbtn" id="addBtn">Add entry</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 id="ledgerTitle">Today's entries</h2>
+    <div class="ledger-scroll">
+    <table class="ledger">
+      <thead>
+        <tr>
+          <th style="width:70px;">Time</th>
+          <th>Description</th>
+          <th style="width:100px;">Category</th>
+          <th style="width:60px;">Type</th>
+          <th style="width:110px;" class="amt">Amount</th>
+          <th style="width:110px;" class="running">Balance</th>
+          <th style="width:30px;"></th>
+        </tr>
+      </thead>
+      <tbody id="ledgerBody">
+      </tbody>
+    </table>
+    </div>
+    <div class="empty" id="emptyState" style="display:none;">No entries yet for this day. Add your first one above.</div>
+  </div>
+
+  <div class="panel">
+    <h2>End of day</h2>
+    <div class="summary">
+      <div class="sumcard gain">
+        <div class="lbl">Total gains</div>
+        <div class="val" id="totalGains">₹0.00</div>
+      </div>
+      <div class="sumcard loss">
+        <div class="lbl">Total losses</div>
+        <div class="val" id="totalLosses">₹0.00</div>
+      </div>
+      <div class="stamp-wrap">
+        <div class="stamp" id="netStamp">
+          <div class="stamp-lbl">Net</div>
+          <div class="stamp-val" id="netVal">₹0.00</div>
+        </div>
+      </div>
+    </div>
+    <div class="count-note" id="countNote"></div>
+  </div>
+
+</div>
+
+<script>
+const fmt = n => '₹' + Math.abs(n).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+const dateKey = d => 'ledger:' + d;
+const pad = n => String(n).padStart(2,'0');
+const todayStr = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+};
+
+let currentDate = todayStr();
+let currentType = 'gain';
+let entries = [];
+
+const dateInput = document.getElementById('dateInput');
+const ledgerBody = document.getElementById('ledgerBody');
+const emptyState = document.getElementById('emptyState');
+const ledgerTitle = document.getElementById('ledgerTitle');
+
+dateInput.value = currentDate;
+
+function formatDateLabel(dstr){
+  const [y,m,d] = dstr.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  const label = dt.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  if (dstr === todayStr()) return "Today — " + label;
+  return label;
+}
+
+const hasAppStorage = () => (typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function');
+
+async function storageGet(key){
+  if(hasAppStorage()){
+    try{
+      const res = await window.storage.get(key, false);
+      return res && res.value ? res.value : null;
+    }catch(e){
+      return null;
+    }
+  }
+  try{
+    return localStorage.getItem(key);
+  }catch(e){
+    return null;
+  }
+}
+
+async function storageSet(key, value){
+  if(hasAppStorage()){
+    try{
+      await window.storage.set(key, value, false);
+      return;
+    }catch(e){
+      console.error('Storage error', e);
+    }
+  }
+  try{
+    localStorage.setItem(key, value);
+  }catch(e){
+    console.error('Storage error', e);
+  }
+}
+
+async function loadEntries(){
+  const raw = await storageGet(dateKey(currentDate));
+  entries = raw ? JSON.parse(raw) : [];
+  render();
+}
+
+async function saveEntries(){
+  await storageSet(dateKey(currentDate), JSON.stringify(entries));
+}
+
+function render(){
+  ledgerTitle.textContent = formatDateLabel(currentDate) + "'s entries";
+  ledgerBody.innerHTML = '';
+  if(entries.length === 0){
+    emptyState.style.display = 'block';
+  } else {
+    emptyState.style.display = 'none';
+  }
+
+  let running = 0;
+  entries.forEach((e, idx) => {
+    running += e.type === 'gain' ? e.amount : -e.amount;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${e.time}</td>
+      <td>${escapeHtml(e.desc)}</td>
+      <td><span class="tag ${e.type}">${e.cat}</span></td>
+      <td>${e.type === 'gain' ? 'Gain' : 'Loss'}</td>
+      <td class="amt ${e.type}">${e.type === 'gain' ? '+' : '−'}${fmt(e.amount)}</td>
+      <td class="running">${running < 0 ? '−' : ''}${fmt(running)}</td>
+      <td><button class="del" data-idx="${idx}" aria-label="Delete entry">✕</button></td>
+    `;
+    ledgerBody.appendChild(tr);
+  });
+
+  document.querySelectorAll('.del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-idx'));
+      entries.splice(idx, 1);
+      saveEntries();
+      render();
+    });
+  });
+
+  const totalGains = entries.filter(e => e.type === 'gain').reduce((s,e) => s + e.amount, 0);
+  const totalLosses = entries.filter(e => e.type === 'loss').reduce((s,e) => s + e.amount, 0);
+  const net = totalGains - totalLosses;
+
+  document.getElementById('totalGains').textContent = fmt(totalGains);
+  document.getElementById('totalLosses').textContent = fmt(totalLosses);
+  document.getElementById('netVal').textContent = (net < 0 ? '−' : '+') + fmt(net);
+
+  const stamp = document.getElementById('netStamp');
+  stamp.classList.toggle('neg', net < 0);
+
+  document.getElementById('countNote').textContent =
+    entries.length + (entries.length === 1 ? ' entry recorded' : ' entries recorded') + ' for this day.';
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+document.querySelectorAll('.toggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentType = btn.getAttribute('data-type');
+    document.querySelectorAll('.toggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+document.getElementById('addBtn').addEventListener('click', async () => {
+  const desc = document.getElementById('descInput').value.trim();
+  const cat = document.getElementById('catInput').value;
+  const amt = parseFloat(document.getElementById('amtInput').value);
+
+  if(!desc){
+    document.getElementById('descInput').focus();
+    return;
+  }
+  if(!amt || amt <= 0){
+    document.getElementById('amtInput').focus();
+    return;
+  }
+
+  const now = new Date();
+  const time = pad(now.getHours() % 12 || 12) + ':' + pad(now.getMinutes()) + (now.getHours() >= 12 ? ' PM' : ' AM');
+
+  entries.push({
+    desc, cat, amount: Math.round(amt * 100) / 100, type: currentType, time
+  });
+
+  await saveEntries();
+  render();
+
+  document.getElementById('descInput').value = '';
+  document.getElementById('amtInput').value = '';
+  document.getElementById('descInput').focus();
+});
+
+document.getElementById('descInput').addEventListener('keydown', e => {
+  if(e.key === 'Enter') document.getElementById('addBtn').click();
+});
+document.getElementById('amtInput').addEventListener('keydown', e => {
+  if(e.key === 'Enter') document.getElementById('addBtn').click();
+});
+
+dateInput.addEventListener('change', () => {
+  currentDate = dateInput.value;
+  loadEntries();
+});
+
+document.getElementById('prevDay').addEventListener('click', () => {
+  const d = new Date(currentDate);
+  d.setDate(d.getDate() - 1);
+  currentDate = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  dateInput.value = currentDate;
+  loadEntries();
+});
+document.getElementById('nextDay').addEventListener('click', () => {
+  const d = new Date(currentDate);
+  d.setDate(d.getDate() + 1);
+  currentDate = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  dateInput.value = currentDate;
+  loadEntries();
+});
+document.getElementById('todayBtn').addEventListener('click', () => {
+  currentDate = todayStr();
+  dateInput.value = currentDate;
+  loadEntries();
+});
+
+loadEntries();
+</script>
+</body>
+</html>
